@@ -24,9 +24,29 @@ for(mode of ['chron','team']){
   const c=$('content').innerHTML
   assert.equal(c.split('<article').length-1,46)
   assert.equal(c.split('class="direction"').length-1,46)
+  assert.equal(c.split('data-assign=').length-1,46)
   assert(!c.includes('undefined'))
  }
 }
+const testShot=SHOTS.find(s=>s.id==='2.1')
+const craft=role(testShot)
+shared['team2.1']='L'
+applyTeams()
+assert.equal(testShot.team,'L')
+assert.equal(role(testShot),craft)
+team='L'
+assert(filters().includes(testShot))
+team='I'
+assert(!filters().includes(testShot))
+team='all'
+for(const shot of SHOTS)shared['team'+shot.id]='O'
+applyTeams()
+render()
+assert(!$('overview').innerHTML.includes('NaN'))
+assert.equal(groups().length,1)
+shared={'team2.1':'bad'}
+applyTeams()
+assert.equal(testShot.team,'I')
 `, {document,window:{addEventListener(){}},localStorage:{},crypto:require('node:crypto'),assert,URL}, {timeout:3000})
 for(let n=3;n<=7;n++)assert(fs.existsSync('public/visual-'+n+'.jpg'))
 console.log('Board checks passed')
