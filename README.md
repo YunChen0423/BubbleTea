@@ -22,3 +22,9 @@ npm run start
 ```
 
 后续修改后重新运行检查和构建，再启动本地预览。数据库结构变更请追加 drizzle 迁移文件。
+
+## main 自动发布
+
+任何成员推送或合并到 main 都会运行 Storyboard checks。Pull Request 只检查，main 检查通过后由 publish 任务签名并更新 normal-live 分支。请勿手动编辑该分支。GitHub Actions 直接通知原站，通知受阻时访问首页会在后台检查清单，稍后刷新即可看到新版。访问 /_release 查看站点当前使用的 GitHub SHA。文件校验失败会保留上一版。
+
+自动发布范围为 worker/board.html 与 public/ 内的静态资源，单个文件上限 25 MiB。页面使用 /_published/文件名 引用 public/ 文件可避免与旧版内置静态文件冲突。请勿将密钥、数据库或用户上传内容放在 public/。服务端 worker、数据库迁移、托管配置仍需经 Sites 完整部署。仓库管理员应保护 main，只合并已信任的代码。发布私钥仅保存在 Actions secret NORMAL_RELEASE_KEY，站点持有验签公钥。

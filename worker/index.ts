@@ -1,10 +1,14 @@
 // @ts-nocheck
 import html from './board.html?raw'
 import {env} from 'cloudflare:workers'
-export default {async fetch(req){
+import {serveRelease} from './release.js'
+export default {async fetch(req,bindings,ctx){
  const u=new URL(req.url),p=u.pathname,db=env.DB,bucket=env.BUCKET
  const bad=new Response('Invalid request',{status:400})
- if(p==='/')return new Response(html,{headers:{'Content-Type':'text/html;charset=utf-8'}})
+ if(p!=='/board'&&!p.startsWith('/media/')){
+  const page=await serveRelease(req,bucket,ctx,html)
+  if(page)return page
+ }
  if(p.startsWith('/media/')){
   const id=p.slice(7)
   const row=await db.prepare("SELECT payload FROM board WHERE id=? AND kind='file'").bind(id).first()

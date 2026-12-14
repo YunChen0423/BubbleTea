@@ -18,5 +18,45 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-board.cjs
+      - run: node scripts/test-release.mjs
       - run: npm ci
       - run: npm run build
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency:
+      group: normal-production
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check main and sign the release
+        id: release
+        env:
+          NORMAL_RELEASE_KEY: ${{ secrets.NORMAL_RELEASE_KEY }}
+        run: |
+          set -eu
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA" || exit 0
+          node scripts/sign-release.cjs
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+      - name: Publish signed manifest
+        if: steps.release.outputs.ready == 'true'
+        run: |
+          set -eu
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/normal-live >/dev/null; then
+            git fetch --depth=1 origin refs/heads/normal-live
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          blob=$(git hash-object -w "$RUNNER_TEMP/release.json")
+          tree=$(printf '100644 blob %s\trelease.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Publish $GITHUB_SHA")
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA" || exit 0
+          git push origin "$commit:refs/heads/normal-live"
+          echo "Published $GITHUB_SHA to normal-live" >> "$GITHUB_STEP_SUMMARY"
+          curl --fail --silent --show-error --max-time 45 --retry 1 -H 'Content-Type: application/json' --data-binary "@$RUNNER_TEMP/release.json" https://normal-lab-storyboard-46.tastyjuice8.chatgpt.site/_release || echo "::warning::Direct notification unavailable. Site will pull signed manifest on the next visit."
