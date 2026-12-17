@@ -45,6 +45,17 @@ for(mode of ['team','chron']){
  query=''
 }
 pairs={};assets={};mode='team'
+for(const [phase,labels] of Object.entries(STATUS)){
+ state['1.6']={status:phase}
+ for(lang of ['zh','en']){
+  render()
+  const label=labels[lang==='zh'?0:1]
+  assert($('sidebar').innerHTML.includes('class="shotPhase" data-phase="'+phase+'">'+label+'</span>'))
+  assert($('content').innerHTML.includes('class="status shotPhase" data-phase="'+phase+'" data-status="1.6"'))
+  assert(shotCard(findShot('1.6')).includes('value="'+phase+'" selected>'+label+'</option>'))
+ }
+}
+state={}
 const testShot=SHOTS.find(s=>s.id==='2.1')
 const craft=role(testShot)
 shared['team2.1']='L'
