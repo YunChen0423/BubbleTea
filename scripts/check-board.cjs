@@ -28,6 +28,23 @@ for(mode of ['chron','team']){
   assert(!c.includes('undefined'))
  }
 }
+pairs['1.6']=pairs['1.7']={first:'1.6',other:'1.7',id:'test'}
+assets={'1.6':[{name:'A',url:'https://example.org/a'}],'1.7':[{name:'B',url:'https://example.org/b'}]}
+for(mode of ['team','chron']){
+ render()
+ const html=$('content').innerHTML
+ assert.equal(html.split('<article').length-1,45)
+ assert.equal(html.split('data-status=').length-1,45)
+ assert.equal(html.split('data-note=').length-1,46)
+ const combined=shotCard(findShot('1.7'))
+ assert(combined.includes('example.org/a')&&combined.includes('example.org/b'))
+ assert.equal(combined.split('data-upload=').length-1,1)
+ assert(combined.includes('data-post="1.7"'))
+ query='1.7'
+ assert.equal(cardGroups().flatMap(g=>g.items).filter(s=>s.id==='1.6').length,1)
+ query=''
+}
+pairs={};assets={};mode='team'
 const testShot=SHOTS.find(s=>s.id==='2.1')
 const craft=role(testShot)
 shared['team2.1']='L'

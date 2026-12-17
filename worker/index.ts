@@ -40,6 +40,26 @@ export default {async fetch(req,bindings,ctx){
  }else{
  if(Number(req.headers.get('content-length'))>50000)return bad
  const v=await req.json()
+ if(kind==='pair'){
+   const other=v.other
+   const valid=(key)=>typeof key==='string'&&/^[E0-9.]{1,12}$/.test(key)&&html.includes('"id": "'+key+'"')
+   if(!valid(shot)||!valid(other)||shot===other||!['todo','doing','review','done'].includes(v.status))return bad
+   const now=Date.now()
+   // A concurrent pairing must neither overlap nor overwrite any status.
+   const join=db.prepare(`INSERT INTO board SELECT ?,?,'pair',?,?,?
+     WHERE NOT EXISTS (SELECT 1 FROM board WHERE kind='pair'
+     AND (shot IN (?,?) OR json_extract(payload,'$.other') IN (?,?)))`)
+     .bind(id,shot,JSON.stringify({other}),owner,now,shot,other,shot,other)
+   const sync=(key)=>db.prepare(`INSERT OR REPLACE INTO board
+     SELECT ?,?,'status',?,?,? WHERE EXISTS(SELECT 1 FROM board WHERE id=?)`)
+     .bind(key+':status',key,JSON.stringify({value:v.status}),owner,now,id)
+   const [result]=await db.batch([join,sync(shot),sync(other)])
+   return result.meta.changes?Response.json({id}):new Response('Already paired',{status:409})
+ }
+ if(kind==='split'){
+   const result=await db.prepare("DELETE FROM board WHERE kind='pair' AND id=? AND shot=?").bind(v.id,shot).run()
+   return result.meta.changes?Response.json(true):new Response('Pair changed',{status:409})
+ }
  if(kind==='remove'){
  const r=await db.prepare('DELETE FROM board WHERE id=? AND owner=? AND shot=? RETURNING kind').bind(v.id,owner,shot).first()
  if(!r)return bad
@@ -53,13 +73,20 @@ export default {async fetch(req,bindings,ctx){
  }
  const now=Date.now()
  const write=db.prepare('INSERT OR REPLACE INTO board VALUES(?,?,?,?,?,?)').bind(id,shot,kind,JSON.stringify(data),owner,now)
- if(kind==='file'||kind==='link'){
-   // Commit both changes together, respecting a concurrent review or approval.
-   const start=db.prepare(`INSERT INTO board VALUES(?,?,?,?,?,?)
-     ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,owner=excluded.owner,created=excluded.created
-     WHERE json_extract(board.payload,'$.value')='todo'`)
-     .bind(shot+':status',shot,'status',JSON.stringify({value:'doing'}),owner,now)
-   await db.batch([write,start])
+ const upload=kind==='file'||kind==='link'
+ if(upload||kind==='status'){
+   const guard=upload?" WHERE json_extract(board.payload,'$.value')='todo'":''
+   const update=` ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,owner=excluded.owner,created=excluded.created`+guard
+   const value=JSON.stringify(upload?{value:'doing'}:data)
+   const ops=[write]
+   if(upload)ops.push(db.prepare('INSERT INTO board VALUES(?,?,?,?,?,?)'+update)
+     .bind(shot+':status',shot,'status',value,owner,now))
+   ops.push(db.prepare(`INSERT INTO board
+     SELECT peer||':status',peer,'status',?,?,? FROM (
+       SELECT CASE WHEN shot=? THEN json_extract(payload,'$.other') ELSE shot END AS peer
+       FROM board WHERE kind='pair' AND (shot=? OR json_extract(payload,'$.other')=?)
+     ) WHERE true`+update).bind(value,owner,now,shot,shot,shot))
+   await db.batch(ops)
  }else await write.run()
  return Response.json({id})
 }}
