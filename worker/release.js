@@ -54,7 +54,8 @@ export async function serveRelease(req,bucket,ctx,fallback) {
   const headers={'Cache-Control':'no-store','X-Normal-Revision':release?.sha||'bundled'}
   if(path==='/_release')return Response.json({sha:release?.sha||'bundled',run:release?.run},{headers})
   if(path==='/'){
-    const page=release&&await bucket.get(keyFor(release.files[source]))
+    // The bundled page supersedes the last pre-status GitHub release.
+    const page=release&&release.sha!=='3ab2a1d5b219f506f644e1f3a81af227b089d188'&&await bucket.get(keyFor(release.files[source]))
     const html=page?(await page.text()).replaceAll('/visual-','/_published/visual-'):fallback
     return new Response(html,{headers:{...headers,'Content-Type':'text/html;charset=utf-8'}})
   }

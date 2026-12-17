@@ -51,6 +51,15 @@ export default {async fetch(req,bindings,ctx){
  else if((kind==='note'&&typeof v.value==='string')||(kind==='status'&&['todo','doing','review','done'].includes(v.value))){id=shot+':'+kind;data={value:v.value}}
  else return bad
  }
- await db.prepare('INSERT OR REPLACE INTO board VALUES(?,?,?,?,?,?)').bind(id,shot,kind,JSON.stringify(data),owner,Date.now()).run()
+ const now=Date.now()
+ const write=db.prepare('INSERT OR REPLACE INTO board VALUES(?,?,?,?,?,?)').bind(id,shot,kind,JSON.stringify(data),owner,now)
+ if(kind==='file'||kind==='link'){
+   // Commit both changes together, respecting a concurrent review or approval.
+   const start=db.prepare(`INSERT INTO board VALUES(?,?,?,?,?,?)
+     ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,owner=excluded.owner,created=excluded.created
+     WHERE json_extract(board.payload,'$.value')='todo'`)
+     .bind(shot+':status',shot,'status',JSON.stringify({value:'doing'}),owner,now)
+   await db.batch([write,start])
+ }else await write.run()
  return Response.json({id})
 }}
