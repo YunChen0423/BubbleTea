@@ -21,6 +21,10 @@ for(mode of ['chron','team']){
  for(const key of ['barEn','barZh']){
   $(key).onclick()
   assert.equal($(key)['aria-pressed'],'true')
+  const guide=$('crew').innerHTML
+  assert.equal(guide.split('data-plate=').length-1,6)
+  assert(guide.includes(lang==='zh'?'荧光粉':'Fluoro pink'))
+  assert(!guide.includes('undefined'))
   const c=$('content').innerHTML
   assert.equal(c.split('<article').length-1,46)
   assert.equal(c.split('class="direction"').length-1,46)
