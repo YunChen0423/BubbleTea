@@ -60,6 +60,20 @@ for(const [phase,labels] of Object.entries(STATUS)){
  }
 }
 state={}
+lang='zh';render()
+const originalCards=$('content').innerHTML
+$('toggleDetails').onclick()
+assert.equal($('toggleDetails').textContent,'展开分镜描述')
+assert.equal($('toggleDetails')['aria-expanded'],'false')
+assert.equal($('content').innerHTML,originalCards)
+assert.equal(localStorage.normalVideoOnly,'true')
+lang='en';render()
+assert.equal($('toggleDetails').textContent,'Show shot details')
+assert(filePreview({type:'video/mp4',url:'/media/test'},'1.6').includes('<video controls'))
+assert(filePreview({url:'https://example.org/a.mp4?t=1'},'1.7').includes('<video controls'))
+$('toggleDetails').onclick()
+assert.equal($('toggleDetails')['aria-expanded'],'true')
+assert.equal(localStorage.normalVideoOnly,'false')
 const testShot=SHOTS.find(s=>s.id==='2.1')
 const craft=role(testShot)
 shared['team2.1']='L'
