@@ -89,17 +89,28 @@ header{background:#1b1c20}.top button.active{color:#18191b}.mark{color:#d3d4d8}
 #content.videoOnly .shot>.body,
 #content.videoOnly .pairedNext,
 #content.videoOnly .shothead>div:nth-child(2)>:not(.shotTitle),
-#content.videoOnly .shotTitle>:not(h3),
-#content.videoOnly .materials>:not(.attachments),
+#content.videoOnly .shotTitle .pairAction,
+#content.videoOnly .mathead,
+#content.videoOnly .pairNotes>.notes,
 #content.videoOnly .attachment:not(:has(video)),
 #content.videoOnly .filebar,
-#content.videoOnly .materials:not(:has(video)){display:none}
+#content.videoOnly .attachments:not(:has(video)){display:none}
 #content.videoOnly .shothead{align-items:center;border:0;padding:14px 16px}
 #content.videoOnly .shotTitle{margin:0}
-#content.videoOnly .materials{padding:0 16px 16px;background:white;border:0}
-#content.videoOnly .attachments{margin:0;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px}
+#content.videoOnly .materials{display:grid;grid-template-columns:minmax(0,min(50vw,calc(100% - 304px))) minmax(0,1fr);align-items:start;gap:18px;padding:0 16px 16px;background:white;border:0}
+#content.videoOnly .attachments{margin:0;grid-template-columns:minmax(0,1fr);gap:12px}
 #content.videoOnly .attachment{border:0;background:transparent}
-#content.videoOnly video{width:100%;height:auto;aspect-ratio:16/9;max-height:65vh;object-fit:contain;background:#101114;border-radius:8px}
+#content.videoOnly video{width:100%;height:auto;aspect-ratio:16/9;max-height:60vh;object-fit:contain;background:#101114;border-radius:8px}
+#content.videoOnly .shotThreads{min-width:0;overflow-wrap:anywhere}
+#content.videoOnly .materials:not(:has(video)) .shotThreads{grid-column:1/-1}
+#content.videoOnly .pairNotes>strong{margin-top:0}
+#content.videoOnly .discussion{margin:0;font-size:14px}
+#content.videoOnly .messages{max-height:clamp(130px,calc(28vw - 175px),310px);overflow:auto;scrollbar-width:thin}
+#content.videoOnly .discussion form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#content.videoOnly .discussion textarea{grid-column:1/-1;grid-row:1;width:100%;resize:vertical;min-height:74px}
+#content.videoOnly .discussion input{width:100%}
+#content.videoOnly .discussion form button{align-self:stretch}
+@media(max-width:720px){#content.videoOnly .materials{grid-template-columns:minmax(0,1fr);gap:14px;padding:0 12px 12px}}
 @media(max-width:600px){#toggleDetails{margin-right:0;padding-inline:8px}}
 </style></head><body><header><div class="top"><div class="mark">NORMAL / PRODUCTION WORKSPACE</div><div class="controls"><button id="langZh">中文</button><button id="langEn">EN</button><button id="exportBtn"></button><button id="importBtn"></button><input type="file" id="importFile" accept="application/json,.json" hidden></div></div><h1>NORMAL<span style="color:var(--green)">.</span></h1><p id="subtitle"></p><div class="meta" id="meta"></div></header><main><div id="review"></div><div class="overview" id="overview"></div><div id="editTask"></div><div class="timeline" id="timeline"></div><div class="ticks"><span>0:00</span><span>2:38</span><span>3:30</span><span>5:01</span><span>5:17</span></div><div id="legend" class="legend"></div><div class="summarynote" id="storageInfo"></div><div class="toolbar"><div class="controls"><button id="chronBtn"></button><button id="teamBtn"></button><select id="teamFilter"></select><select id="statusFilter"></select></div><div class="controls"><button id="toggleDetails" type="button" aria-controls="content" aria-expanded="true">收起分镜描述</button><div class="langs"><button id="barZh" lang="zh-CN">中文</button><button id="barEn" lang="en">EN</button></div><input type="search" id="search"><button id="clearBtn"></button></div></div><div class="layout"><aside class="sidebar" id="sidebar"></aside><section id="content"></section></div><section id="crew"></section><details class="footer" id="footer"></details></main><dialog id="lightbox"><button class="close" id="closeLight">×</button><img id="lightImg" alt="Reference"><div id="lightCaption"></div></dialog><div class="toast" id="toast" hidden role="status"></div>
 <script>
@@ -142,7 +153,7 @@ async function refresh(force=false){
  state=next;assets=files;comments=msgs;applyTeams();render()
 }
 function discussion(id){
- return `<div class="discussion"><strong>${T('镜头留言','Discussion')} · ${comments[id]?.length||0}</strong>${(comments[id]||[]).map(c=>`<div class="message">${c.mine?'<button data-delete="'+c.key+'" data-id="'+id+'" style="float:right">×</button>':''}<b>${esc(c.author)||T('匿名','Guest')}</b> <small>${new Date(c.created).toLocaleString()}</small><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.text)}</div></div>`).join('')}<form data-post="${id}"><input name="author" maxlength="40" placeholder="${T('昵称（选填）','Name (optional)')}" value="${esc(drafts[id]?.author??localStorage.normalName)}"><textarea name="message" required maxlength="3000" rows="2" placeholder="${T('给团队留言…','Leave a comment…')}">${esc(drafts[id]?.text)}</textarea><button>${T('发布留言','Post')}</button></form></div>`
+ return `<div class="discussion"><strong>${T('镜头留言','Discussion')} · ${comments[id]?.length||0}</strong><div class="messages">${(comments[id]||[]).map(c=>`<div class="message">${c.mine?'<button data-delete="'+c.key+'" data-id="'+id+'" style="float:right">×</button>':''}<b>${esc(c.author)||T('匿名','Guest')}</b> <small>${new Date(c.created).toLocaleString()}</small><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.text)}</div></div>`).join('')}</div><form data-post="${id}"><input name="author" maxlength="40" placeholder="${T('昵称（选填）','Name (optional)')}" value="${esc(drafts[id]?.author??localStorage.normalName)}"><textarea name="message" required maxlength="3000" rows="2" placeholder="${T('给团队留言…','Leave a comment…')}">${esc(drafts[id]?.text)}</textarea><button>${T('发布留言','Post')}</button></form></div>`
 }
 async function action(b,fn){
  b.disabled=true
@@ -332,7 +343,7 @@ function shotCard(first){
  const list=members(first),s=list[0]
  const files=list.flatMap(x=>(assets[x.id]||[]).map(a=>[a,x.id]))
  return `<article class="shot" id="shot-${s.id}" ${style(s.team)}>${list.map(shotSection).join('')}<div class="materials"><div class="mathead"><div class="eyebrow">${T('制作素材 / '+files.length+' 个','Assets / '+files.length+' attached')}</div><div class="controls"><button data-upload="${s.id}">＋ ${T('上传视频 / 参考','Upload video / reference')}</button><button data-link="${s.id}">＋ ${T('添加链接','Add link')}</button><input type="file" data-file="${s.id}" accept="image/*,video/*,audio/*,.pdf,.blend,.zip,.svg,.psd,.aep,.txt" multiple hidden></div></div><div class="attachments">${files.map(([a,id])=>filePreview(a,id)).join('')}</div>
- ${list.map(s=>`<div class="pairNotes">${list.length>1?`<strong>${s.id} · ${esc(s[lang])}</strong>`:''}<textarea maxlength="8000" class="notes" data-note="${s.id}" placeholder="${T('制作备注、负责人、版本记录…','Notes, owner, version history…')}">${esc(note(s))}</textarea>${discussion(s.id)}</div>`).join('')}</div></article>`
+ <div class="shotThreads">${list.map(s=>`<div class="pairNotes">${list.length>1?`<strong>${s.id} · ${esc(s[lang])}</strong>`:''}<textarea maxlength="8000" class="notes" data-note="${s.id}" placeholder="${T('制作备注、负责人、版本记录…','Notes, owner, version history…')}">${esc(note(s))}</textarea>${discussion(s.id)}</div>`).join('')}</div></div></article>`
 }
 function cardGroups(){
  const seen=new Set()

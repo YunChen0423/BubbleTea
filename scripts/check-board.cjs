@@ -67,6 +67,15 @@ assert.equal($('toggleDetails').textContent,'展开分镜描述')
 assert.equal($('toggleDetails')['aria-expanded'],'false')
 assert.equal($('content').innerHTML,originalCards)
 assert.equal(localStorage.normalVideoOnly,'true')
+assets['1.6']=[{type:'video/mp4',url:'/media/test'}]
+comments['1.6']=[{author:'Test',text:'Review this cut',created:1}]
+const reviewCard=shotCard(findShot('1.6'))
+assert(reviewCard.includes('data-status="1.6"'))
+assert(reviewCard.indexOf('<video controls')<reviewCard.indexOf('class="shotThreads"'))
+assert(reviewCard.includes('Review this cut')&&reviewCard.includes('data-post="1.6"'))
+assert(!html.includes('.shotTitle>:not(h3)'))
+assert(!html.includes('.materials>:not(.attachments)'))
+assets={};comments={}
 lang='en';render()
 assert.equal($('toggleDetails').textContent,'Show shot details')
 assert(filePreview({type:'video/mp4',url:'/media/test'},'1.6').includes('<video controls'))
@@ -93,6 +102,6 @@ assert.equal(groups().length,1)
 shared={'team2.1':'bad'}
 applyTeams()
 assert.equal(testShot.team,'I')
-`, {document,window:{addEventListener(){}},localStorage:{},crypto:require('node:crypto'),assert,URL}, {timeout:3000})
+`, {html,document,window:{addEventListener(){}},localStorage:{},crypto:require('node:crypto'),assert,URL}, {timeout:3000})
 for(let n=3;n<=7;n++)assert(fs.existsSync('public/visual-'+n+'.jpg'))
 console.log('Board checks passed')
