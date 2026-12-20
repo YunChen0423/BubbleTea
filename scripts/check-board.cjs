@@ -48,6 +48,28 @@ for(mode of ['team','chron']){
  assert.equal(cardGroups().flatMap(g=>g.items).filter(s=>s.id==='1.6').length,1)
  query=''
 }
+const four=['3.3.1','3.3.2','3.3.3','3.3.4']
+for(const [first,other] of [four.slice(0,2),four.slice(2)])basePairs[first]=basePairs[other]={first,other,id:first}
+pairs={...basePairs}
+layers=readLayers([{shot:'shotGroups',kind:'note',payload:JSON.stringify({value:JSON.stringify([four])})}])
+applyLayers(layers)
+assert.deepEqual(members(findShot('3.3.4')).map(s=>s.id),four)
+for(mode of ['team','chron']){
+ render()
+ const card=shotCard(findShot('3.3.3'))
+ assert.equal(card.split('data-status=').length-1,1)
+ assert.equal(card.split('data-upload=').length-1,1)
+ for(const id of four)assert(card.includes('data-post="'+id+'"'))
+ assert.equal(cardGroups().flatMap(g=>g.items).filter(s=>four.includes(s.id)).length,1)
+}
+applyLayers([four.concat('3.3.5')])
+assert.equal(members(findShot('3.3.5')).length,5)
+pairs={...basePairs};applyLayers(layers)
+assert.equal(members(findShot('3.3.5')).length,1)
+pairs={...basePairs};applyLayers([])
+assert.equal(members(findShot('3.3.1')).length,2)
+assert.equal(members(findShot('3.3.4')).length,2)
+basePairs={};layers=[]
 pairs={};assets={};mode='team'
 for(const [phase,labels] of Object.entries(STATUS)){
  state['1.6']={status:phase}
