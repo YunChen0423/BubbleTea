@@ -69,7 +69,22 @@ assert.equal($('content').innerHTML,originalCards)
 assert.equal(localStorage.normalVideoOnly,'true')
 assets['1.6']=[{type:'video/mp4',url:'/media/test'}]
 comments['1.6']=[{author:'Test',text:'Review this cut',created:1}]
+const selectAll=document.querySelectorAll
+const actions={},head={append(el){el.parentElement=this}},mat={append(el){el.parentElement=this}}
+document.querySelectorAll=()=>[{querySelector:key=>({'.assetActions':actions,'.shothead':head,'.mathead':mat})[key]}]
+placeAssetActions()
+assert.equal(actions.parentElement,head)
+videoOnly=false
+placeAssetActions()
+assert.equal(actions.parentElement,mat)
+videoOnly=true
+document.querySelectorAll=selectAll
 const reviewCard=shotCard(findShot('1.6'))
+for(const id of ['1.6','1.7']){
+ const card=shotCard(findShot(id))
+ assert(card.includes('class="controls assetActions"'))
+ for(const attr of ['data-upload','data-file','data-link'])assert(card.includes(attr+'="'+id+'"'))
+}
 assert(reviewCard.includes('data-status="1.6"'))
 assert(reviewCard.indexOf('<video controls')<reviewCard.indexOf('class="shotThreads"'))
 assert(reviewCard.includes('Review this cut')&&reviewCard.includes('data-post="1.6"'))

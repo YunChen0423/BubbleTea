@@ -97,6 +97,10 @@ header{background:#1b1c20}.top button.active{color:#18191b}.mark{color:#d3d4d8}
 #content.videoOnly .attachments:not(:has(video)){display:none}
 #content.videoOnly .shothead{align-items:center;border:0;padding:14px 16px}
 #content.videoOnly .shotTitle{margin:0}
+#content.videoOnly .shothead{flex-wrap:wrap}
+#content.videoOnly .assetActions{margin-left:auto;gap:8px}
+#content.videoOnly .assetActions button{font-size:14px;min-height:36px;padding:6px 10px}
+@media(max-width:640px){#content.videoOnly .assetActions{flex-basis:100%;margin:0}}
 #content.videoOnly .materials{display:grid;grid-template-columns:minmax(0,min(50vw,calc(100% - 304px))) minmax(0,1fr);align-items:start;gap:18px;padding:0 16px 16px;background:white;border:0}
 #content.videoOnly .attachments{margin:0;grid-template-columns:minmax(0,1fr);gap:12px}
 #content.videoOnly .attachment{border:0;background:transparent}
@@ -342,7 +346,7 @@ function shotSection(s,second){const txt=V(s,'text'),ph=V(s,'phone');return `<di
 function shotCard(first){
  const list=members(first),s=list[0]
  const files=list.flatMap(x=>(assets[x.id]||[]).map(a=>[a,x.id]))
- return `<article class="shot" id="shot-${s.id}" ${style(s.team)}>${list.map(shotSection).join('')}<div class="materials"><div class="mathead"><div class="eyebrow">${T('制作素材 / '+files.length+' 个','Assets / '+files.length+' attached')}</div><div class="controls"><button data-upload="${s.id}">＋ ${T('上传视频 / 参考','Upload video / reference')}</button><button data-link="${s.id}">＋ ${T('添加链接','Add link')}</button><input type="file" data-file="${s.id}" accept="image/*,video/*,audio/*,.pdf,.blend,.zip,.svg,.psd,.aep,.txt" multiple hidden></div></div><div class="attachments">${files.map(([a,id])=>filePreview(a,id)).join('')}</div>
+ return `<article class="shot" id="shot-${s.id}" ${style(s.team)}>${list.map(shotSection).join('')}<div class="materials"><div class="mathead"><div class="eyebrow">${T('制作素材 / '+files.length+' 个','Assets / '+files.length+' attached')}</div><div class="controls assetActions"><button data-upload="${s.id}">＋ ${T('上传视频 / 参考','Upload video / reference')}</button><button data-link="${s.id}">＋ ${T('添加链接','Add link')}</button><input type="file" data-file="${s.id}" accept="image/*,video/*,audio/*,.pdf,.blend,.zip,.svg,.psd,.aep,.txt" multiple hidden></div></div><div class="attachments">${files.map(([a,id])=>filePreview(a,id)).join('')}</div>
  <div class="shotThreads">${list.map(s=>`<div class="pairNotes">${list.length>1?`<strong>${s.id} · ${esc(s[lang])}</strong>`:''}<textarea maxlength="8000" class="notes" data-note="${s.id}" placeholder="${T('制作备注、负责人、版本记录…','Notes, owner, version history…')}">${esc(note(s))}</textarea>${discussion(s.id)}</div>`).join('')}</div></div></article>`
 }
 function cardGroups(){
@@ -354,10 +358,17 @@ function cardGroups(){
  }).map(s=>members(s)[0])})).filter(g=>g.items.length)
 }
 function renderContent(){urls.forEach(URL.revokeObjectURL);urls=[];const gs=cardGroups();$('sidebar').innerHTML=gs.map(g=>`<h3>${g.title}</h3>${g.items.map(s=>`<button class="nav" ${style(s.team)} data-go="${s.id}"><span class="id pairedIds">${members(s).map(x=>x.id).join('<br>')}</span><span class="navname">${members(s).map(x=>esc(x[lang])).join(' + ')}<small>${s.start} · ${teamName(s.team)}</small></span><span class="shotPhase" data-phase="${current(s)}">${STATUS[current(s)][lang==='zh'?0:1]}</span></button>`).join('')}`).join('');$('content').innerHTML=gs.length?gs.map(g=>`<div class="group"><h2>${g.title}</h2><span>${g.items.flatMap(members).length} ${T('镜头','shots')} · ${fmt(g.items.flatMap(members).reduce((a,s)=>a+s.seconds,0))}</span></div>${g.items.map(shotCard).join('')}`).join(''):`<div class="empty">${T('没有符合条件的镜头。','No matching shots.')}</div>`;
- document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));document.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>{const r=REFS[b.dataset.ref];$('lightImg').src=r.url;$('lightCaption').textContent=r.slot?'Luesedem':r.visual?'Visual Direction v4 · Young · p. '+r.page:T('原稿第 '+r.page+' 页 · 分镜参考，非研究证据','Source p. '+r.page+' · storyboard reference, not research evidence');$('lightbox').showModal()});bind();fields()}
+ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));document.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>{const r=REFS[b.dataset.ref];$('lightImg').src=r.url;$('lightCaption').textContent=r.slot?'Luesedem':r.visual?'Visual Direction v4 · Young · p. '+r.page:T('原稿第 '+r.page+' 页 · 分镜参考，非研究证据','Source p. '+r.page+' · storyboard reference, not research evidence');$('lightbox').showModal()});placeAssetActions();bind();fields()}
 function cryptoKey(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
 function go(id){id=pairs[id]?.first||id;let el=$('shot-'+id);if(!el){team='all';status='all';query='';render();el=$('shot-'+id)}if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.animate([{outline:'3px solid #626570'},{outline:'0 solid transparent'}],{duration:1400})}}
 let videoOnly=localStorage.normalVideoOnly==='true'
+function placeAssetActions(){
+ for(const card of document.querySelectorAll('#content .shot')){
+   const controls=card.querySelector('.assetActions')
+   const target=card.querySelector(videoOnly?'.shothead':'.mathead')
+   if(controls.parentElement!==target)target.append(controls)
+ }
+}
 function syncDetails(){
  const button=$('toggleDetails')
  $('content').classList.toggle('videoOnly',videoOnly)
@@ -370,6 +381,7 @@ $('toggleDetails').onclick=()=>{
  const top=card?.getBoundingClientRect().top
  videoOnly=!videoOnly
  syncDetails()
+ placeAssetActions()
  localStorage.normalVideoOnly=String(videoOnly)
  if(card&&top<innerHeight&&scrollY>0){
    const rect=card.getBoundingClientRect()
